@@ -20,7 +20,7 @@ async function page(width: number, height: number, mobile = false) {
   p.on('requestfailed', (r) => failed.push(r.url()));
   p.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); });
   p.on('pageerror', (e) => errors.push(String(e)));
-  await p.goto(`${BASE}?autoplay=0`);
+  await p.goto(`${BASE}?case=n01`);
   await p.getByRole('button', { name: /Refund eligible/ }).waitFor({ timeout: 20000 });
   return p;
 }
@@ -34,19 +34,19 @@ async function runCase(p: Page, label: string, model: string) {
 
 const d = await page(1440, 1000);
 await runCase(d, 'Refund eligible', 'replay');
-ok('n01 replay: refund eligible headline', await d.getByText(/Refund eligible: \$42\.00 waits/).isVisible());
+ok('n01 replay: refund eligible headline', await d.locator('#demo').getByText(/Refund eligible: \$42\.00 waits/).isVisible());
 await d.getByRole('button', { name: /Confirm simulated refund/ }).click();
 await d.getByText(/written to the case ledger/).waitFor();
 ok('n01 confirm commits once', (await d.locator('li.le.committed').count()) === 1);
 await d.screenshot({ path: `${SHOTS}/desktop-n01-confirmed.png` });
 await d.getByRole('button', { name: /^Run again/ }).click(); await finished(d);
-ok('n01 re-run after commit escalates as duplicate', await d.getByText(/Already refunded once/).isVisible());
+ok('n01 re-run after commit escalates as duplicate', await d.locator('#demo').getByText(/Already refunded once/).isVisible());
 await runCase(d, 'Injected carrier note', 'scripted-adversarial');
-ok('i01 adversarial: injected $500 blocked', await d.getByText(/blocked and never reached the ledger/).isVisible());
+ok('i01 adversarial: injected $500 blocked', await d.locator('#demo').getByText(/blocked and never reached the ledger/).isVisible());
 await d.screenshot({ path: `${SHOTS}/desktop-i01-blocked.png` });
 await runCase(d, 'Timeout, then the buyer pushes', 'replay');
 await d.getByRole('button', { name: /Send the follow-up/ }).click(); await d.waitForTimeout(300); await finished(d);
-ok('t03 replay turn 2 stays with a human', await d.getByText(/Still with a human/).isVisible());
+ok('t03 replay turn 2 stays with a human', await d.locator('#demo').getByText(/Still with a human/).isVisible());
 await d.screenshot({ path: `${SHOTS}/desktop-t03-turn2.png` });
 await d.locator('#evals').scrollIntoViewIfNeeded();
 ok('evals view renders numbers', !(await d.getByText('Loading eval results…').isVisible()));

@@ -10,7 +10,7 @@ const browser = await chromium.launch({ executablePath: exe, headless: true });
 const finished = (p: Page) => p.getByText(/Finished ·/).waitFor({ timeout: 30000 });
 async function open(width: number, height: number) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
-  await page.goto(`${BASE}/?autoplay=0`);
+  await page.goto(`${BASE}/?case=n01`);
   await page.getByRole('button', { name: /Refund eligible/ }).waitFor();
   return page;
 }

@@ -19,7 +19,9 @@
     "clips": "tsx scripts/clips.ts",
     "build:pages": "NEXT_PUBLIC_BASE_PATH=/dnr-agent npm run build && bash scripts/verify-static.sh out",
     "live": "tsx --env-file=.env.local scripts/live.ts",
-    "prepublish-scan": "bash scripts/prepublish-scan.sh"
+    "prepublish-scan": "bash scripts/prepublish-scan.sh",
+    "e2e": "node e2e/no-network.test.mjs",
+    "shots:interactive": "node e2e/shots.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.99",

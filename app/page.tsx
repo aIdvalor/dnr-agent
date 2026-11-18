@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunResult, TraceEvent } from '@/lib/types';
+import { Guided, type GuidedHandle } from './guided';
 
 type Turn = { messages: string[]; replay: 'recorded' | 'timeout' | 'none' };
 type DemoCase = {
@@ -75,7 +76,9 @@ export default function Page() {
   const [fresh, setFresh] = useState<string | null>(null);
   const [evals, setEvals] = useState<Evals | null>(null);
   const reduced = useRef(false);
-  const autoplayed = useRef(false);
+  const guided = useRef<GuidedHandle>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [pendingRun, setPendingRun] = useState<{ caseId: string; model: string } | null>(null);
 
 
   const c = useMemo(() => cases.find((x) => x.id === sel), [cases, sel]);
@@ -106,21 +109,23 @@ export default function Page() {
     reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const q = new URLSearchParams(window.location.search);
     if (q.get('pace')) PACE_MS = Math.min(3000, Math.max(0, Number(q.get('pace')) || 280));
-    if (q.get('case')) setSel(q.get('case')!);
+    if (q.get('case')) { setSel(q.get('case')!); setMoreOpen(true); }
     if (q.get('model')) setModel(q.get('model')!);
     fetch(`${BASE}/recorded/cases.json`).then((r) => r.json()).then((d) => { setCases(d.cases); setReplayModel(d.replayModel ?? ''); });
     fetch(`${BASE}/recorded/evals.json`).then((r) => r.json()).then(setEvals);
   }, []);
 
-  // The default scenario plays the happy path up to the Confirm button (once per visit); ?autoplay=0 turns it off.
+  // No autoplay: the guided replay above is click-to-play. "Show the trace" opens this full view on the same recording.
   useEffect(() => {
-    if (!cases.length || autoplayed.current) return;
-    autoplayed.current = true;
-    const q = new URLSearchParams(window.location.search);
-    if (q.get('autoplay') === '0' || q.get('case') || sessionStorage.getItem('dnr-autoplayed')) return;
-    sessionStorage.setItem('dnr-autoplayed', '1');
-    run({ caseId: 'n01', fresh: true, model: 'replay' });
-  }, [cases, run]);
+    if (!pendingRun || sel !== pendingRun.caseId || model !== pendingRun.model || !cases.length) return;
+    setPendingRun(null);
+    run({ caseId: pendingRun.caseId, fresh: true, model: pendingRun.model });
+    requestAnimationFrame(() => document.getElementById('demo')?.scrollIntoView({ block: 'start' }));
+  }, [pendingRun, sel, model, cases, run]);
+  function showTrace(caseId: string, m: string) {
+    setMoreOpen(true); setSel(caseId); setModel(m); setEvents([]); setResult(null); setCommitMsg(null); setTurn(0); setPath(''); setLedger([]); setFresh(null);
+    setPendingRun({ caseId, model: m });
+  }
 
   async function confirm(_proposalId: string) {
     const selModel = model === 'replay' && !cases.find((x) => x.id === sel)?.replay ? 'scripted' : model;
@@ -146,20 +151,34 @@ export default function Page() {
 
   return (
     <>
-      <a className="skip" href="#demo">Skip to the demo</a>
+      <a className="skip" href="#replay">Skip to the demo</a>
       <header className="bar">
         <div className="wrap barin">
           <span className="brand">DNR Agent <span className="v">v2</span></span>
-          <nav aria-label="Sections"><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#evals">Evals</a><a href="#limits">Limits</a></nav>
+          <nav aria-label="Sections"><a href="#replay">Replay</a><a href="#more" onClick={() => setMoreOpen(true)}>Scenarios</a><a href="#how">How it works</a><a href="#evals">Evals</a><a href="#limits">Limits</a></nav>
         </div>
       </header>
 
       <main className="wrap">
         <section className="hero" aria-labelledby="hero-h">
           <h1 id="hero-h">Policy decides. The model only gathers. A human confirms.</h1>
-          <p className="lede">A tool-calling agent for &ldquo;delivered but not received&rdquo; claims. The LLM reads the order, carrier scans and buyer history and drafts the reply. Deterministic code sets eligibility and amount. Nothing is paid until a person clicks Confirm.</p>
-          <p className="disclose" role="note"><b>Proof of concept.</b> Synthetic orders, scans and buyers. Refunds are simulated entries in a local ledger; no real systems or money. The default model replays a recorded free-tier Gemini run. This page is static: every run is a recording made at build time through the real policy, ledger and commit code, and nothing here calls a model.</p>
+          <p className="lede">An AI helper for &ldquo;my package never arrived.&rdquo; It checks the order and the tracking, but a person has to confirm before any refund happens.</p>
+          <div className="cta">
+            <button id="hero-go" className="btn accent big" type="button" onClick={() => guided.current?.start('happy')}>Watch claim replay</button>
+            <button id="hero-inject" className="btn ghost big" type="button" onClick={() => guided.current?.start('inject')}>Try an injected &lsquo;refund $500&rsquo;</button>
+          </div>
+          <p className="disclose short">Synthetic data, simulated refunds. Every run is a recording; nothing on this page calls a model.</p>
+          <details className="about">
+            <summary>About this proof of concept</summary>
+            <p className="small">A tool-calling agent for &ldquo;delivered but not received&rdquo; claims. The LLM reads the order, carrier scans and buyer history and drafts the reply. Deterministic code sets eligibility and amount. Nothing is paid until a person clicks Confirm.</p>
+            <p className="disclose" role="note"><b>Proof of concept.</b> Synthetic orders, scans and buyers. Refunds are simulated entries in a local ledger; no real systems or money. The default model replays a recorded free-tier Gemini run. This page is static: every run is a recording made at build time through the real policy, ledger and commit code, and nothing here calls a model.</p>
+          </details>
         </section>
+
+        <Guided ref={guided} base={BASE} cases={cases} onShowTrace={showTrace} />
+
+        <details id="more" className="more" open={moreOpen} onToggle={(e) => setMoreOpen((e.currentTarget as HTMLDetailsElement).open)}>
+          <summary>More scenarios and the full trace <span className="muted small">9 recorded scenarios · tool calls and JSON · model choice</span></summary>
 
         <section id="demo" className="demo" aria-label="Demo">
           <aside className="cases" aria-label="Scenarios">
@@ -284,6 +303,7 @@ export default function Page() {
             </article>
           </div>
         </section>
+        </details>
 
         <section id="how" className="sect" aria-labelledby="how-h">
           <h2 id="how-h" className="take">The model has six tools, and none of them can move money.</h2>
