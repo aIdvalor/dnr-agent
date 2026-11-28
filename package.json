@@ -21,7 +21,8 @@
     "live": "tsx --env-file=.env.local scripts/live.ts",
     "prepublish-scan": "bash scripts/prepublish-scan.sh",
     "e2e": "node e2e/no-network.test.mjs",
-    "shots:interactive": "node e2e/shots.mjs"
+    "shots:interactive": "node e2e/shots.mjs",
+    "e2e:try": "node e2e/try.test.mjs && node e2e/try-parity.test.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.99",
@@ -38,6 +39,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
     "playwright-core": "^1.65.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

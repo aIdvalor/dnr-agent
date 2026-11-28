@@ -1,0 +1,61 @@
+name: "Looks wrong: a policy decision on Try your case"
+description: Report a case where the deterministic DNR policy decided something you think is wrong.
+title: "[looks wrong] "
+labels: ["looks-wrong"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Anyone can read it. Use made-up facts only: no real names, order numbers, addresses or company data.
+        A human (Vlad) reads each report by hand. Nothing is sent, changed or refunded automatically, and there is no bot replying.
+        If a report is accepted, the case is added to the eval pack and checked on every change (see docs/community-cases.md).
+        The policy is synthetic and generic, not any real company's policy. Not legal advice.
+  - type: input
+    id: case_link
+    attributes:
+      label: Case link
+      description: Filled in from the Try your case page. It holds only the synthetic facts you entered.
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: What the engine decided
+      description: Outcome · reason code · amount · policy version (filled in from the page).
+  - type: dropdown
+    id: expected
+    attributes:
+      label: What should it have decided?
+      options:
+        - Refund eligible
+        - Wait for evidence
+        - Escalate to a human
+        - Not sure, the explanation is unclear
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: Which rule looks wrong, and what a reasonable marketplace policy would do instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your background (optional)
+      options:
+        - Trust & safety / claims ops
+        - Marketplace or e-commerce ops
+        - Engineer
+        - Buyer
+        - Other
+  - type: checkboxes
+    id: ack
+    attributes:
+      label: Confirm
+      options:
+        - label: The facts are made up and contain no real personal or company data.
+          required: true
+        - label: I understand this issue is public and is reviewed by a human.
+          required: true

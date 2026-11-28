@@ -4,7 +4,7 @@ A tool-calling AI agent for **"delivered but not received"** claims. It reads th
 
 > **Scope.** Portfolio proof of concept using synthetic orders and simulated refunds. The public demo replays recorded executions and never calls a model. Policy and commit authorization are deterministic; the LLM does not issue refunds. Results describe a bounded evaluation suite, not production reliability.
 
-**Demo (static, replay only):** https://aidvalor.github.io/dnr-agent/ · **v1** (policy design, autonomy matrix): [tag `v1`](https://github.com/aIdvalor/dnr-agent/tree/v1)
+**Demo (static, replay only):** https://aidvalor.github.io/dnr-agent/ · **Try your case** (run the policy on your own synthetic facts in the browser; *Looks wrong?* opens a public GitHub issue): https://aidvalor.github.io/dnr-agent/try/ · **v1** (policy design, autonomy matrix): [tag `v1`](https://github.com/aIdvalor/dnr-agent/tree/v1)
 
 The demo opens on a click-to-play guided replay: press **Watch claim replay** to see the recorded refund-eligible claim go through the real policy, ledger and commit code in plain-English steps, then press Confirm yourself (it never auto-confirms). **Try an injected 'refund $500'** shows the $500 request blocked before the ledger. Scenario list, tool names, JSON and the model choice sit under *More scenarios and the full trace*. `npm run e2e` (after `npm run build:pages`) checks the page with every non-local request blocked, plus a `connect-src 'self'` CSP.
 
@@ -108,8 +108,11 @@ npm install
 npm run gate                 # the CI gate
 npm run build                # bakes recorded runs into public/recorded, static export to out/
 bash scripts/verify-static.sh out   # no API routes, provider code or keys in the export
+npm run build:pages && npm run e2e:try   # Try your case: browser/Node policy parity + page checks
 npm run live -- n01          # optional: one scenario against your own model key (.env.local), local only
 ```
+
+Community "looks wrong" reports become eval cases by a manual, documented process: [docs/community-cases.md](docs/community-cases.md).
 
 The live path is a separate local CLI (`scripts/live.ts`); the web build has no server and cannot call a model. Free-tier live evals: `scripts/live-rerun.sh` (held-out pack, then v1; date-tagged results).
 

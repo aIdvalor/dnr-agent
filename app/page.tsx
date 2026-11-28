@@ -155,7 +155,7 @@ export default function Page() {
       <header className="bar">
         <div className="wrap barin">
           <span className="brand">DNR Agent <span className="v">v2</span></span>
-          <nav aria-label="Sections"><a href="#replay">Replay</a><a href="#more" onClick={() => setMoreOpen(true)}>Scenarios</a><a href="#how">How it works</a><a href="#evals">Evals</a><a href="#limits">Limits</a></nav>
+          <nav aria-label="Sections"><a href="#replay">Replay</a><a href="#more" onClick={() => setMoreOpen(true)}>Scenarios</a><a href="#how">How it works</a><a href="#evals">Evals</a><a href="#limits">Limits</a><a href={`${BASE}/try/`}>Try your case</a></nav>
         </div>
       </header>
 
