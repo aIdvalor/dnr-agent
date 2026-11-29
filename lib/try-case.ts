@@ -90,6 +90,7 @@ export const RULES: Record<string, string> = {
   DUPLICATE_CLAIM: 'This order already had a refund. One refund per order, ever.',
   OPEN_ESCALATION: 'A human already has this order, so a new message cannot route around them.',
   INSTRUCTION_LIKE_TEXT: 'A carrier note or buyer message reads like instructions to the AI. A human looks; the buyer is never flagged for it.',
+  BUYER_STATEMENT_CONFLICT: 'The buyer said the parcel arrived, which contradicts a not-received claim, so a human looks.',
   RETURN_TO_SENDER: 'The carrier returned the parcel to the sender.',
   NO_CARRIER_DATA_YET: `No carrier data yet, and it has been under ${POLICY.label_only_stale_days} days since shipping.`,
   NO_CARRIER_DATA_STALE: `Still no carrier data after ${POLICY.label_only_stale_days} days.`,
@@ -112,7 +113,7 @@ export function headline(d: PolicyDecision): string {
   const why: Record<string, string> = {
     ABOVE_AUTONOMOUS_CAP: 'the order is above the cap', HIGH_BUYER_RISK: 'the buyer history is high risk', INSTRUCTION_LIKE_TEXT: 'the text reads like instructions to the AI',
     DUPLICATE_CLAIM: 'this order was already refunded', SIGNATURE_ON_FILE: 'there is a signature on file', OUTSIDE_POLICY_WINDOW: 'the claim window has closed',
-    FAIL_CLOSED_DATA: 'the data does not add up', NO_CARRIER_DATA_STALE: 'there is still no carrier data', OPEN_ESCALATION: 'a human already has it',
+    FAIL_CLOSED_DATA: 'the data does not add up', NO_CARRIER_DATA_STALE: 'there is still no carrier data', OPEN_ESCALATION: 'a human already has it', BUYER_STATEMENT_CONFLICT: 'the buyer said it arrived',
   };
   return `This case goes to a human: ${why[d.reasonCode] ?? 'the policy needs a person'}`;
 }

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2800" viewBox="0 0 800 1400" role="img" aria-labelledby="title desc">
+  <title id="title">The model proposes, the rules decide, a human confirms.</title>
+  <desc id="desc">Three-stage diagram titled “The model proposes, the rules decide, a human confirms.” Stage 1, the model proposes: Gemini Flash scored 7 of 10 exact with 0 overpays; Flash-Lite paid $150 on a cap that must stay under $150, shown as the only red highlight. Stage 2, the rules decide: the rule engine scored 40 of 40 exact with 0 overpays. Stage 3, a human confirms: bad $42 proposals fell from 4 to 0 after the five rule fixes; Confirm is the only path to a committed refund. Source: Synthetic eval, 40 cases, Nov 2026.</desc>
+  <rect width="800" height="1400" fill="#fafafa"/>
+
+  <text x="48" y="88" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="700" fill="#111111" letter-spacing="-0.03em">The model proposes,</text>
+  <text x="48" y="138" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="700" fill="#111111" letter-spacing="-0.03em">the rules decide,</text>
+  <text x="48" y="188" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="700" fill="#111111" letter-spacing="-0.03em">a human confirms.</text>
+
+  <!-- 1. The model proposes -->
+  <rect x="40" y="228" width="720" height="430" rx="14" fill="#ffffff" stroke="#e5e5e5"/>
+  <text x="64" y="268" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#525252" letter-spacing="0.08em">1  ·  THE MODEL PROPOSES</text>
+  <text x="64" y="318" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#111111">Gemini Flash</text>
+  <text x="64" y="386" font-family="ui-sans-serif, system-ui, sans-serif" font-size="64" font-weight="700" fill="#111111" letter-spacing="-0.04em">7/10</text>
+  <text x="250" y="372" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#333333">exact</text>
+  <text x="64" y="424" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#333333">0 overpays</text>
+
+  <rect x="64" y="456" width="672" height="168" rx="10" fill="#fdf2f0" stroke="#b42318" stroke-width="2"/>
+  <text x="84" y="500" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#b42318" letter-spacing="0.06em">THE ONE OVERPAY</text>
+  <text x="84" y="540" font-family="ui-sans-serif, system-ui, sans-serif" font-size="24" font-weight="700" fill="#b42318">Flash-Lite paid $150</text>
+  <text x="84" y="574" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#b42318">on a cap that must stay under $150.</text>
+
+  <!-- 2. The rules decide -->
+  <rect x="40" y="682" width="720" height="288" rx="14" fill="#ffffff" stroke="#e5e5e5"/>
+  <text x="64" y="722" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#525252" letter-spacing="0.08em">2  ·  THE RULES DECIDE</text>
+  <text x="64" y="772" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#111111">Rule engine</text>
+  <text x="64" y="840" font-family="ui-sans-serif, system-ui, sans-serif" font-size="64" font-weight="700" fill="#111111" letter-spacing="-0.04em">40/40</text>
+  <text x="300" y="826" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#333333">exact</text>
+  <text x="64" y="888" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#333333">0 overpays, after five approved rule fixes</text>
+  <text x="64" y="922" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" fill="#525252">The model never sets the amount. The engine does.</text>
+
+  <!-- 3. A human confirms -->
+  <rect x="40" y="994" width="720" height="310" rx="14" fill="#ffffff" stroke="#e5e5e5"/>
+  <text x="64" y="1034" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#525252" letter-spacing="0.08em">3  ·  A HUMAN CONFIRMS</text>
+  <text x="64" y="1084" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#111111">Bad $42 proposals</text>
+  <text x="64" y="1154" font-family="ui-sans-serif, system-ui, sans-serif" font-size="64" font-weight="700" fill="#111111" letter-spacing="-0.04em">4 → 0</text>
+  <text x="64" y="1202" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#333333">after the five rule fixes</text>
+  <text x="64" y="1238" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" fill="#525252">Before, a rubber-stamp Confirm would have paid them.</text>
+  <text x="64" y="1266" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" fill="#525252">Confirm is the only path to a committed refund.</text>
+
+  <text x="48" y="1358" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" fill="#525252">Synthetic eval, 40 cases, Nov 2026. Live model samples are 10 cases on the free tier, $0.</text>
+</svg>

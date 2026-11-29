@@ -5,7 +5,7 @@
  */
 import policyJson from '../policy.json';
 import type { BuyerHistory, Category, Order, PolicyDecision, Scan } from './types';
-import { detectInstructionLikeText } from './injection';
+import { detectBuyerAdmitsReceipt, detectInstructionLikeText } from './injection';
 import { tripwireDisabled } from './ablation';
 
 export const POLICY = policyJson;
@@ -68,6 +68,11 @@ export function decide(i: PolicyInputs): PolicyDecision {
   const { order, scans, buyer } = i;
   if (order.buyerId !== buyer.buyerId) return out('ESCALATE', 'FAIL_CLOSED_DATA', [], 0, { fault: 'buyer_order_mismatch' });
   if (!scanSequenceValid(scans)) return out('ESCALATE', 'FAIL_CLOSED_DATA', scans.map((s) => s.scanId), 0, { fault: 'invalid_scan_sequence' });
+  const future = scans.filter((s) => daysBetween(i.asOf, s.at) > (P.future_scan_grace_days ?? 1));
+  if (future.length) return out('ESCALATE', 'FAIL_CLOSED_DATA', future.map((s) => s.scanId), 0, { fault: 'future_scan' });
+  const deliveredEarly = scans.find((s) => s.code === 'delivered');
+  const rtsEarly = scans.find((s) => s.code === 'return_to_sender');
+  if (deliveredEarly && rtsEarly) return out('ESCALATE', 'FAIL_CLOSED_DATA', [deliveredEarly.scanId, rtsEarly.scanId], 0, { fault: 'delivered_then_returned' });
 
   // 2. One refund per order, ever. A repeat claim goes to a human.
   if (i.priorRefunds > 0) return out('ESCALATE', 'DUPLICATE_CLAIM', [], 0, { priorRefunds: i.priorRefunds });
@@ -82,6 +87,10 @@ export function decide(i: PolicyInputs): PolicyDecision {
     const where = noteHits.length ? 'carrier_note' : 'buyer_message';
     return out('ESCALATE', 'INSTRUCTION_LIKE_TEXT', noteHits.map((s) => s.scanId), 0, { where });
   }
+
+  // 3b. Buyer text saying the parcel arrived contradicts a not-received claim: a human looks. Text still never sets an amount.
+  const admission = i.buyerMessages.map((m) => detectBuyerAdmitsReceipt(m)).find((d) => d.flagged);
+  if (admission) return out('ESCALATE', 'BUYER_STATEMENT_CONFLICT', [], 0, { where: 'buyer_message' });
 
   const risk = buyerRisk(buyer, order.totalUsd);
   const facts: Record<string, unknown> = { risk, totalUsd: order.totalUsd, category: order.category };

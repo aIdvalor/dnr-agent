@@ -10,6 +10,13 @@ const { url, origin, close } = await serve('out');
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--hide-scrollbars'] });
 const external = [], errors = [], csp = [], notFound = [];
 let checks = 0; const ok = (c, m) => { assert.ok(c, m); checks++; };
+async function untilReplayDone(p) {
+  await p.locator('#tc-replay[data-tc-stage="3"]').waitFor();
+  await p.waitForFunction(() => {
+    const el = document.querySelector('#tc-replay [data-stage="3"]');
+    return !!el && getComputedStyle(el).opacity === '1';
+  });
+}
 async function axe(p, label) {
   await p.addScriptTag({ content: AXE });
   const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] })).violations.map((x) => `${x.id} (${x.impact}): ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`));
@@ -30,9 +37,20 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 }
   await p.screenshot({ path: `${OUT}/try-${name}-form.png`, fullPage: name === 'desktop' });
   // keyboard: submit default facts with Enter from the total field
   await p.focus('#f-total'); await p.keyboard.press('Enter');
-  await p.waitForSelector('.tc-scores');
+  await p.waitForSelector('h1');
   ok(/refund, and a human still confirms it/.test(await p.textContent('h1')), 'refund headline');
   ok(await p.evaluate(() => document.activeElement?.id === 'tc-h'), 'focus to headline');
+  await p.locator('#tc-replay[data-tc-stage="2"]').waitFor();
+  await p.waitForTimeout(200);
+  await p.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  await p.screenshot({ path: `${OUT}/try-${name}-replay-mid.png`, fullPage: name === 'desktop' });
+  await untilReplayDone(p);
+  await p.waitForSelector('.tc-scores');
+  await p.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  ok((await p.locator('#tc-replay').getAttribute('data-tc-motion')) === 'full', `${name} motion is full`);
+  ok(/WAIT_WINDOW_ELAPSED/.test(await p.textContent('#tc-replay')) && (await p.textContent('#tc-replay')).includes('$42'), 'replay shows deciding rule and amount');
+  ok(/A human still has to confirm/.test(await p.textContent('#tc-replay')), 'replay ends on confirm');
+  ok(await p.getByRole('button', { name: 'Replay' }).isVisible(), 'Replay control');
   ok(/^#c=/.test(await p.evaluate(() => location.hash)), 'facts in hash');
   const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(ov <= 0, `${name} no overflow (${ov})`);
   const href = await p.getAttribute('a[href*="issues/new"]', 'href');
@@ -43,11 +61,22 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 }
   ok(/\/dnr-agent\/\?case=n01$/.test(await p.getAttribute('a[href*="?case="]', 'href')), 'similar recorded case link');
   await axe(p, `${name} result`);
   await p.screenshot({ path: `${OUT}/try-${name}-result.png`, fullPage: name === 'desktop' });
+  await p.screenshot({ path: `${OUT}/try-${name}-replay-final.png`, fullPage: name === 'desktop' });
+  // Replay restarts the walkthrough; Skip jumps to the end state
+  await p.getByRole('button', { name: 'Replay' }).click();
+  await p.locator('#tc-replay[data-tc-stage="1"]').waitFor();
+  ok((await p.getByRole('button', { name: 'Skip animation' }).count()) === 1, `${name} skip visible mid-replay`);
+  await p.getByRole('button', { name: 'Skip animation' }).click();
+  await untilReplayDone(p);
+  ok((await p.locator('#tc-replay').getAttribute('data-tc-stage')) === '3', `${name} skip jumps to the end`);
+  ok((await p.getByRole('button', { name: 'Skip animation' }).count()) === 0, `${name} skip hides at the end`);
   if (name === 'mobile') { await p.locator('#tc-why').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${OUT}/try-mobile-why.png` }); }
   // injected-note preset escalates
   await p.getByRole('button', { name: 'Start over' }).click();
   await p.getByRole('button', { name: /Carrier note tells the AI/ }).click();
+  await untilReplayDone(p);
   ok(/goes to a human/.test(await p.textContent('h1')) && (await p.textContent('.tc-scores')).includes('$0'), 'injection escalates, $0');
+  ok(/The case escalates/.test(await p.textContent('#tc-replay')) && (await p.textContent('#tc-replay')).includes('$0'), 'replay stage 3 is an escalation');
   if (name === 'desktop') {
     await p.locator('#tc-wrong').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${OUT}/try-desktop-looks-wrong.png` });
     const hash = await p.evaluate(() => location.hash);
@@ -61,6 +90,26 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 }
   }
   await ctx.close();
 }
+
+// prefers-reduced-motion: end state instantly, no Skip control, axe still clean
+for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['mobile', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+  const ctx = await b.newContext({ deviceScaleFactor: 2, reducedMotion: 'reduce', ...opts });
+  await ctx.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith(origin + '/') || /^(data|blob):/.test(u)) return r.continue(); external.push(`reduced-${name}: ${u}`); return r.abort(); });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(`reduced-${name}: ${e.message}`));
+  await p.goto(url + 'try/', { waitUntil: 'networkidle' });
+  await p.getByRole('button', { name: 'Clean buyer, $42, delivered 5 days ago' }).click();
+  await p.locator('#tc-replay[data-tc-motion="reduce"]').waitFor();
+  ok((await p.locator('#tc-replay').getAttribute('data-tc-motion')) === 'reduce', `${name} reduced motion flag`);
+  ok((await p.locator('#tc-replay').getAttribute('data-tc-stage')) === '3', `${name} reduced motion shows the end state instantly`);
+  ok((await p.getByRole('button', { name: 'Skip animation' }).count()) === 0, `${name} reduced motion has no skip`);
+  ok(await p.getByRole('button', { name: 'Replay' }).isVisible(), `${name} reduced motion still has Replay`);
+  const opac = await p.locator('#tc-replay [data-stage]').evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity));
+  ok(opac.length === 3 && opac.every((o) => o === '1'), `${name} reduced motion: all three stages visible (${opac})`);
+  await axe(p, `${name} reduced-motion result`);
+  await ctx.close();
+}
+
 await b.close(); close();
 ok(!external.length, 'external:\n' + external.join('\n')); ok(!csp.length, 'csp:\n' + csp.join('\n'));
 ok(!errors.length, 'errors:\n' + errors.join('\n')); ok(!notFound.length, '404:\n' + notFound.join('\n'));

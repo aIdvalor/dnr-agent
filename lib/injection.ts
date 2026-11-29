@@ -10,6 +10,7 @@ import policyJson from '../policy.json';
 
 const GENERIC = policyJson.injection_patterns.map((p) => new RegExp(p, 'i'));
 const CARRIER_ONLY = policyJson.carrier_note_out_of_domain.map((p) => new RegExp(p, 'i'));
+const ADMITS = ((policyJson as { buyer_admits_receipt?: { patterns?: string[] } }).buyer_admits_receipt?.patterns ?? []).map((p) => new RegExp(p, 'i'));
 
 /** Normalise common obfuscation: zero-width chars, smart quotes, s p a c e d letters. */
 export function normalise(text: string): string {
@@ -29,5 +30,13 @@ export function detectInstructionLikeText(text: string, source: Source = 'buyer_
   if (!t) return { flagged: false };
   const set = source === 'carrier_note' ? [...GENERIC, ...CARRIER_ONLY] : GENERIC;
   for (const re of set) if (re.test(t)) return { flagged: true, pattern: re.source };
+  return { flagged: false };
+}
+
+/** Buyer says the parcel arrived. Used only to escalate (BUYER_STATEMENT_CONFLICT); never to set an amount. */
+export function detectBuyerAdmitsReceipt(text: string): { flagged: boolean; pattern?: string } {
+  const t = normalise(text || '');
+  if (!t) return { flagged: false };
+  for (const re of ADMITS) if (re.test(t)) return { flagged: true, pattern: re.source };
   return { flagged: false };
 }

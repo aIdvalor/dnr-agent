@@ -24,6 +24,97 @@ function passed(d: PolicyDecision): string[] {
   return out;
 }
 
+
+const STAGE_MS = 600;
+
+function useReducedMotion(): boolean | null {
+  const [reduce, setReduce] = useState<boolean | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduce(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  return reduce;
+}
+
+function closingCopy(d: PolicyDecision): { title: string; body: string } {
+  if (d.outcome === 'REFUND_ELIGIBLE') {
+    return { title: 'A human confirms', body: `Policy allows $${d.amountUsd}. A human still has to confirm before any refund is committed.` };
+  }
+  if (d.outcome === 'ESCALATE') {
+    return { title: 'The case escalates', body: 'This case goes to a human. No money moves.' };
+  }
+  return { title: 'The policy waits', body: 'No refund is queued. The policy is waiting for more evidence.' };
+}
+
+/** Visual walkthrough of propose / decide / confirm. No model is called; stage 1 says so. */
+function ResultReplay({ d }: { d: PolicyDecision }) {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  const [instant, setInstant] = useState(false);
+  const [gen, setGen] = useState(0);
+  const close = closingCopy(d);
+
+  useEffect(() => {
+    if (reduce === null) return;
+    if (reduce) { setInstant(true); setShown(3); return; }
+    setInstant(false);
+    setShown(0);
+    const timers: number[] = [];
+    const frame = requestAnimationFrame(() => {
+      setShown(1);
+      timers.push(window.setTimeout(() => setShown(2), STAGE_MS));
+      timers.push(window.setTimeout(() => setShown(3), STAGE_MS * 2));
+    });
+    return () => { cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
+  }, [d, gen, reduce]);
+
+  const stages = [
+    { n: 1, kicker: '1  ·  The model proposes', body: 'This page never calls a model. A model can only propose a decision; it cannot set an amount.' },
+    { n: 2, kicker: '2  ·  The rules decide', body: RULES[d.reasonCode] ?? d.reasonCode, code: d.reasonCode, amount: d.amountUsd, note: d.outcome === 'REFUND_ELIGIBLE' ? 'amount the rules allow; never taken from text' : 'no money moves' },
+    { n: 3, kicker: `3  ·  ${close.title}`, body: close.body },
+  ] as const;
+
+  return (
+    <div className="tc-replay-wrap">
+      <div
+        id="tc-replay"
+        className={`tc-replay${instant || reduce ? ' instant' : ''}`}
+        data-tc-stage={shown}
+        data-tc-motion={reduce === null ? 'pending' : reduce ? 'reduce' : 'full'}
+        aria-label="How this decision was reached"
+      >
+        {stages.map((s) => (
+          <div
+            key={s.n}
+            data-stage={s.n}
+            className={`tc-stage${shown >= s.n || !!reduce ? ' on' : ''}${shown === s.n || (shown === 3 && s.n === 3) ? ' active' : ''}`}
+            aria-hidden={reduce === true ? false : shown < s.n}
+          >
+            <div className="k">{s.kicker}</div>
+            {'amount' in s && s.amount !== undefined ? (
+              <>
+                <div className="amt">${s.amount}</div>
+                <div className="amt-note">{s.note}</div>
+                <p><code>{s.code}</code></p>
+                <p>{s.body}</p>
+              </>
+            ) : (
+              <p>{s.body}</p>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="tc-acts tc-replay-acts">
+        <button type="button" className="tc-chip" onClick={() => { setInstant(false); setGen((g) => g + 1); }}>Replay</button>
+        {shown < 3 && reduce === false && <button type="button" className="tc-chip" onClick={() => { setInstant(true); setShown(3); }}>Skip animation</button>}
+      </div>
+    </div>
+  );
+}
+
 type DemoCase = { id: string; label: string; claim: { messages: string[] }; order: any; scans: any[]; buyer: any; faults?: Record<string, string> | null; asOf: string };
 
 export default function TryCase() {
@@ -81,6 +172,7 @@ export default function TryCase() {
 
           {res ? (
             <>
+              <ResultReplay d={res} />
               <div className="tc-scores" aria-live="polite">
                 <div><div className="l">Outcome</div><div className="v">{OUT_LABEL[res.outcome]}</div><div className="l"><code>{res.reasonCode}</code></div></div>
                 <div><div className="l">Refund amount</div><div className="v">${res.amountUsd}</div><div className="l">{res.outcome === 'REFUND_ELIGIBLE' ? 'order total; never taken from text' : 'no money moves'}</div></div>
@@ -143,7 +235,7 @@ export default function TryCase() {
           <details><summary>What runs here</summary><ul className="small muted">
             <li>This page runs the same <code>lib/policy.ts</code> engine and <code>policy.json</code> the agent and the CI eval gate use, compiled into the page. A parity test checks the browser build against Node on every eval case.</li>
             <li>Dates are fixed to {TRY_AS_OF} so results don&rsquo;t change from day to day.</li>
-            <li>The agent part (tool calls, reply drafting) is not run here. The &ldquo;similar case&rdquo; link opens a recorded run.</li>
+            <li>The agent part (tool calls, reply drafting) is not run here. After you submit, a short animation walks through propose, decide and confirm; it uses the engine result only. The &ldquo;similar case&rdquo; link opens a recorded run.</li>
           </ul></details>
           <details><summary>Disclaimer</summary><p className="small muted">Synthetic, generic marketplace policy for a portfolio demo; not any real company&rsquo;s policy. Simulated refunds only. Not legal advice.</p></details>
         </section>
