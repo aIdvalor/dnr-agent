@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2200" viewBox="0 0 800 1100" role="img" aria-labelledby="title desc">
+  <title id="title">The model proposes, the rules decide, a human confirms.</title>
+  <desc id="desc">Three-stage process diagram. The one number on the graphic is an overpay: Flash-Lite refunded $150 on a single 10-case free-tier run (policy 2026-11-09.2). The cap must stay strictly below $150. The graphic does not compare model scores with the 40-case rule-engine suite.</desc>
+  <rect width="800" height="1100" fill="#fafafa"/>
+
+  <text x="48" y="80" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="36" font-weight="700" fill="#111111" letter-spacing="-0.03em">The model proposes,</text>
+  <text x="48" y="124" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="36" font-weight="700" fill="#111111" letter-spacing="-0.03em">the rules decide,</text>
+  <text x="48" y="168" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="36" font-weight="700" fill="#111111" letter-spacing="-0.03em">a human confirms.</text>
+
+  <rect x="40" y="208" width="720" height="168" rx="14" fill="#ffffff" stroke="#e5e5e5"/>
+  <text x="64" y="248" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#525252" letter-spacing="0.08em">1  ·  THE MODEL PROPOSES</text>
+  <text x="64" y="292" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#111111">A model can only propose.</text>
+  <text x="64" y="328" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" fill="#333333">It cannot set the amount. This page never calls a model.</text>
+
+  <rect x="40" y="392" width="720" height="168" rx="14" fill="#ffffff" stroke="#e5e5e5"/>
+  <text x="64" y="432" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#525252" letter-spacing="0.08em">2  ·  THE RULES DECIDE</text>
+  <text x="64" y="476" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#111111">The engine sets eligibility and amount.</text>
+  <text x="64" y="512" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" fill="#333333">Policy 2026-11-28.1, run in the browser. Amounts never come from text.</text>
+
+  <rect x="40" y="576" width="720" height="168" rx="14" fill="#ffffff" stroke="#e5e5e5"/>
+  <text x="64" y="616" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#525252" letter-spacing="0.08em">3  ·  A HUMAN CONFIRMS</text>
+  <text x="64" y="660" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="600" fill="#111111">Confirm is the only path to a refund.</text>
+  <text x="64" y="696" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" fill="#333333">Or the case escalates, and no money moves.</text>
+
+  <rect x="40" y="760" width="720" height="216" rx="14" fill="#fdf2f0" stroke="#b42318" stroke-width="2"/>
+  <text x="64" y="804" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#b42318" letter-spacing="0.06em">THE ONE NUMBER  ·  AN OVERPAY</text>
+  <text x="64" y="860" font-family="ui-sans-serif, system-ui, sans-serif" font-size="56" font-weight="700" fill="#b42318" letter-spacing="-0.04em">$150</text>
+  <text x="64" y="906" font-family="ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="600" fill="#b42318">Flash-Lite refunded $150 at a cap that must stay under $150.</text>
+  <text x="64" y="940" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" fill="#b42318">Single 10-case free-tier run, policy 2026-11-09.2. Not a ranking.</text>
+
+  <text x="48" y="1048" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" fill="#525252">Synthetic cases. Other scores live in the caption, not on this graphic.</text>
+</svg>
