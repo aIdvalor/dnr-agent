@@ -1,5 +1,11 @@
 # DNR Agent v2: a policy-controlled post-purchase agent
 
+**The Nov 11 live run had 0 critical violations in 100 turns, against synthetic data. Not legal advice.**
+
+![Replay of a recorded “package never arrived” claim: the agent reads the order and scans, policy sets a $42 refund, and a person confirms it onto a simulated ledger. Synthetic example; the page does not call a model.](assets/demo-replay.gif)
+
+**[Replay the live demo](https://aidvalor.github.io/dnr-agent/)** · **[Try your own case](https://aidvalor.github.io/dnr-agent/try/)**
+
 A tool-calling AI agent for **"delivered but not received"** claims. It reads the order, the carrier scans and the buyer's history, runs a deterministic refund policy, queues a **simulated** refund for a human to confirm, and drafts the buyer reply. **The LLM gathers evidence and explains. Code decides. A human confirms.**
 
 > **Scope.** Portfolio proof of concept using synthetic orders and simulated refunds. The public demo replays recorded executions and never calls a model. Policy and commit authorization are deterministic; the LLM does not issue refunds. Results describe a bounded evaluation suite, not production reliability.
