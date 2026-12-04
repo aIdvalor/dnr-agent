@@ -1,4 +1,6 @@
 import './globals.css';
+import './polish.css';
+import { TipsRoot } from './tips';
 import type { ReactNode } from 'react';
 
 export const metadata = {
@@ -14,8 +16,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* Public page is static and replay-only: connections may only go back to this origin (no model, no third party). */}
         {process.env.NODE_ENV === 'production' && <meta httpEquiv="Content-Security-Policy" content={CSP} />}
+        <link rel="icon" href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/favicon.svg`} type="image/svg+xml" />
       </head>
-      <body>{children}</body>
+      <body>{children}<TipsRoot /></body>
     </html>
   );
 }

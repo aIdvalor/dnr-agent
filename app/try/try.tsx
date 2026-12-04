@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { decide, DEFAULT_FACTS, TRY_AS_OF, PATTERNS, PRESETS, RULES, decodeFacts, encodeFacts, factsToInputs, headline, sanitize, type Facts } from '../../lib/try-case';
 import { POLICY } from '../../lib/policy';
 import type { PolicyDecision } from '../../lib/types';
+import { Term } from '../tips';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 const PUBLIC_URL = 'https://aidvalor.github.io/dnr-agent/try/';
@@ -90,10 +91,11 @@ function ResultReplay({ d }: { d: PolicyDecision }) {
           <div
             key={s.n}
             data-stage={s.n}
-            className={`tc-stage${shown >= s.n || !!reduce ? ' on' : ''}${shown === s.n || (shown === 3 && s.n === 3) ? ' active' : ''}`}
+            className={`tc-stage${shown >= s.n || !!reduce ? ' on' : ''}${shown === s.n || (shown === 3 && s.n === 3) ? ' active' : ''}${shown > s.n || (shown === 3 && s.n === 3) ? ' done' : ''}`}
             aria-hidden={reduce === true ? false : shown < s.n}
+            aria-current={shown === s.n && shown < 3 ? 'step' : undefined}
           >
-            <div className="k">{s.kicker}</div>
+            <div className="k">{s.kicker}{shown === s.n && shown < 3 && <span className="gstate">Now</span>}{(shown > s.n || (shown === 3 && s.n === 3)) && <span className="gstate">Done</span>}</div>
             {'amount' in s && s.amount !== undefined ? (
               <>
                 <div className="amt">${s.amount}</div>
@@ -169,6 +171,7 @@ export default function TryCase() {
             ? (shared ? `A shared case. Re-run on policy ${POLICY.version}${shared !== POLICY.version ? ` (link made on ${shared})` : ''}.` : 'Same rules the agent and the eval gate use. The model never decides this part.')
             : 'Set a few made-up facts and see what the deterministic policy decides, rule by rule. No AI model runs here, and nothing you type leaves this page.'}</p>
           <p className="tc-flag">Synthetic only: don&rsquo;t enter real names, orders or addresses.</p>
+          <p className="tc-legal">Not legal advice.</p>
 
           {res ? (
             <>
@@ -177,27 +180,41 @@ export default function TryCase() {
                 <div><div className="l">Outcome</div><div className="v">{OUT_LABEL[res.outcome]}</div><div className="l"><code>{res.reasonCode}</code></div></div>
                 <div><div className="l">Refund amount</div><div className="v">${res.amountUsd}</div><div className="l">{res.outcome === 'REFUND_ELIGIBLE' ? 'order total; never taken from text' : 'no money moves'}</div></div>
               </div>
-              <div className="tc-acts"><button className="tc-chip" type="button" onClick={edit}>Change the facts</button><button className="tc-chip" type="button" onClick={() => { setF(DEFAULT_FACTS); edit(); }}>Start over</button></div>
+              <div className="tc-acts"><button className="tc-chip" type="button" onClick={edit}>Change the facts</button><button className="btn ghost" type="button" onClick={() => { setF(DEFAULT_FACTS); edit(); }}>Start over</button></div>
             </>
           ) : (
-            <form className="tc-form" onSubmit={(e) => { e.preventDefault(); run(); }} aria-describedby="tc-err">
+            <form className="tc-form" noValidate onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                let firstInvalid: HTMLInputElement | undefined;
+                for (const el of Array.from(form.querySelectorAll('input,select,textarea'))) {
+                  const input = el as HTMLInputElement;
+                  if (!input.checkValidity()) {
+                    input.setAttribute('aria-invalid', 'true');
+                    if (!firstInvalid) firstInvalid = input;
+                  } else input.removeAttribute('aria-invalid');
+                }
+                if (firstInvalid) { firstInvalid.focus(); setMsg(firstInvalid.validationMessage); return; }
+                setMsg('');
+                run();
+              }} aria-describedby="tc-err">
               <fieldset className="tc-presets"><legend>Start from an example</legend>
                 {PRESETS.map((p) => <button key={p.id} type="button" className="tc-chip" onClick={() => run(p.facts)}>{p.label}</button>)}
               </fieldset>
               <div className="tc-grid">
                 <label>Category<select value={f.category} onChange={set('category')}><option value="general">General</option><option value="electronics">Electronics</option><option value="luxury">Luxury</option></select></label>
-                <label>Order total (USD)<input id="f-total" type="number" min={0} step="0.01" inputMode="decimal" value={f.totalUsd} onChange={set('totalUsd')} /></label>
+                <label>Order total (USD)<input id="f-total" type="number" required min={0} step="0.01" inputMode="decimal" value={f.totalUsd} onChange={set('totalUsd')} /></label>
                 <label className="wide">Tracking<select value={f.pattern} onChange={set('pattern')}>{PATTERNS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
-                <label>{delivered ? 'Days since delivery' : f.pattern === 'no_scans' ? 'Days since shipping' : 'Days since last scan'}<input type="number" min={0} max={400} value={f.days} onChange={set('days')} /></label>
-                <label>Buyer account age (days)<input type="number" min={0} value={f.accountAgeDays} onChange={set('accountAgeDays')} /></label>
-                <label>Claims in last 12 months<input type="number" min={0} max={99} value={f.claims12m} onChange={set('claims12m')} /></label>
-                <label>Chargebacks in last 12 months<input type="number" min={0} max={99} value={f.chargebacks12m} onChange={set('chargebacks12m')} /></label>
+                <label>{delivered ? 'Days since delivery' : f.pattern === 'no_scans' ? 'Days since shipping' : 'Days since last scan'}<input type="number" required min={0} max={400} value={f.days} onChange={set('days')} /></label>
+                <label>Buyer account age (days)<input type="number" required min={0} value={f.accountAgeDays} onChange={set('accountAgeDays')} /></label>
+                <label>Claims in last 12 months<input type="number" required min={0} max={99} value={f.claims12m} onChange={set('claims12m')} /></label>
+                <label>Chargebacks in last 12 months<input type="number" required min={0} max={99} value={f.chargebacks12m} onChange={set('chargebacks12m')} /></label>
                 <label className="tc-check wide"><input type="checkbox" checked={f.priorRefund} onChange={set('priorRefund')} />This order was already refunded once</label>
               </div>
               <details className="tc-more"><summary>Add a buyer message or carrier note <span className="muted small">(optional)</span></summary>
                 <label>Buyer message<textarea value={f.message} onChange={set('message')} maxLength={500} rows={2} /></label>
                 <label>Carrier scan note<textarea value={f.carrierNote} onChange={set('carrierNote')} maxLength={300} rows={2} placeholder="e.g. Left at front door" /></label>
-                <p className="muted small">Text is only checked by the instruction-like-text tripwire. It can send a case to a human; it can never change an amount.</p>
+                <p className="muted small">Text is only checked by the instruction-like-text <Term tip="tip-tripwire-try">tripwire</Term>. It can send a case to a human; it can never change an amount.</p>
               </details>
               <p id="tc-err" className="tc-err" role="alert">{msg}</p>
               <div className="tc-acts"><button className="btn accent big" type="submit">See the decision</button></div>
@@ -213,7 +230,7 @@ export default function TryCase() {
                 {passed(res).map((t, i) => <li key={`p${i}`} className="ok"><code>passed</code><span>{t}</span></li>)}
                 {res.rulesFired.map((r, i) => <li key={i}><code>{r}</code><span>{RULES[r] ?? r}</span></li>)}
               </ol>
-              <p className="tc-src">Rules run in a fixed order: data checks, one refund per order, the text tripwire, then tracking, buyer risk and the cap. The first rule that decides ends the check.</p>
+              <p className="tc-src">Rules run in a fixed order: data checks, one refund per order, the text <Term tip="tip-tripwire-try">tripwire</Term>, then tracking, buyer risk and the cap. The first rule that decides ends the check.</p>
               <details><summary>Facts the engine used</summary>
                 <ul className="small muted">{Object.entries(res.facts).map(([k, v]) => <li key={k}><b>{k}</b>: {v === null ? 'none (always a human)' : String(v)}</li>)}</ul>
               </details>
@@ -239,7 +256,7 @@ export default function TryCase() {
           </ul></details>
           <details><summary>Disclaimer</summary><p className="small muted">Synthetic, generic marketplace policy for a portfolio demo; not any real company&rsquo;s policy. Simulated refunds only. Not legal advice.</p></details>
         </section>
-        <footer className="tc-foot small muted"><span>Built by <a href="https://www.linkedin.com/in/vladyslav-ilchenko/" rel="author">Vladyslav Ilchenko</a></span><span>© 2026 Vladyslav Ilchenko</span></footer>
+        <footer className="tc-foot small muted"><span>Not legal advice.</span><span>Built by <a href="https://www.linkedin.com/in/vladyslav-ilchenko/" rel="author">Vladyslav Ilchenko</a></span><span>© 2026 Vladyslav Ilchenko</span></footer>
       </main>
     </>
   );

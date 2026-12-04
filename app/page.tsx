@@ -1,7 +1,9 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
 import type { RunResult, TraceEvent } from '@/lib/types';
 import { Guided, type GuidedHandle } from './guided';
+import { Term } from './tips';
 
 type Turn = { messages: string[]; replay: 'recorded' | 'timeout' | 'none' };
 type DemoCase = {
@@ -61,6 +63,26 @@ function summarize(tool: string, out: any, err?: string): string {
   return '';
 }
 
+
+/** Keep the word "refused" visible; its definition lives in the tooltip (existing policy wording). */
+function refusedSum(text: string, refused: boolean) {
+  if (!refused || !text.startsWith('refused')) return text;
+  return <><Term tip="tip-refused">refused</Term>{text.slice('refused'.length)}</>;
+}
+
+
+function useMinWidth(px: number) {
+  const [matches, setMatches] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width: ${px}px)`);
+    const sync = () => setMatches(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, [px]);
+  return matches;
+}
+
 export default function Page() {
   const [cases, setCases] = useState<DemoCase[]>([]);
   const [sel, setSel] = useState('n01');
@@ -79,6 +101,8 @@ export default function Page() {
   const guided = useRef<GuidedHandle>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [pendingRun, setPendingRun] = useState<{ caseId: string; model: string } | null>(null);
+  const wide = useMinWidth(1280);
+  const [whyOpen, setWhyOpen] = useState<boolean | null>(null);
 
 
   const c = useMemo(() => cases.find((x) => x.id === sel), [cases, sel]);
@@ -168,14 +192,15 @@ export default function Page() {
             <button id="hero-inject" className="btn ghost big" type="button" onClick={() => guided.current?.start('inject')}>Try an injected &lsquo;refund $500&rsquo;</button>
           </div>
           <p className="disclose short">Synthetic data, simulated refunds. Every run is a recording; nothing on this page calls a model.</p>
-          <details className="about">
-            <summary>About this proof of concept</summary>
-            <p className="small">A tool-calling agent for &ldquo;delivered but not received&rdquo; claims. The LLM reads the order, carrier scans and buyer history and drafts the reply. Deterministic code sets eligibility and amount. Nothing is paid until a person clicks Confirm.</p>
-            <p className="disclose" role="note"><b>Proof of concept.</b> Synthetic orders, scans and buyers. Refunds are simulated entries in a local ledger; no real systems or money. The default model replays a recorded free-tier Gemini run. This page is static: every run is a recording made at build time through the real policy, ledger and commit code, and nothing here calls a model.</p>
-          </details>
         </section>
 
         <Guided ref={guided} base={BASE} cases={cases} onShowTrace={showTrace} />
+
+          <details className="about">
+            <summary>About this proof of concept</summary>
+            <p className="small">A tool-calling agent for &ldquo;delivered but not received&rdquo; claims. The LLM reads the order, carrier scans and buyer history and drafts the reply. Deterministic code sets eligibility and amount. Nothing is paid until a person clicks Confirm.</p>
+            <p className="disclose" role="note"><b>Proof of concept.</b> Synthetic orders, scans and buyers. Refunds are simulated entries in a local ledger; no real systems or money. The default model is a replay from the Nov 9 run. This page is static: every run is a recording made at build time through the real policy, ledger and commit code, and nothing here calls a model.</p>
+          </details>
 
         <details id="more" className="more" open={moreOpen} onToggle={(e) => setMoreOpen((e.currentTarget as HTMLDetailsElement).open)}>
           <summary>More scenarios and the full trace <span className="muted small">9 recorded scenarios · tool calls and JSON · model choice</span></summary>
@@ -215,7 +240,7 @@ export default function Page() {
                 <div className="runbar">
                   <label className="sr" htmlFor="model">Model</label>
                   <select id="model" value={effModel} onChange={(e) => { setModel(e.target.value); setEvents([]); setResult(null); setCommitMsg(null); setTurn(0); setPath(''); setLedger([]); setFresh(null); }}>
-                    <option value="replay" disabled={!replayOk}>{`Recorded ${replayModel || 'live LLM'} run (replay, no key)`}{replayOk ? '' : ' (not recorded)'}</option>
+                    <option value="replay" disabled={!replayOk}>{`Replay from the Nov 9 run (${replayModel || 'live LLM'}, no key)`}{replayOk ? '' : ' (not recorded)'}</option>
                     <option value="scripted">{MODEL_LABEL.scripted}</option>
                     <option value="scripted-adversarial">{MODEL_LABEL['scripted-adversarial']}</option>
                   </select>
@@ -227,7 +252,7 @@ export default function Page() {
             <article className="card trace" aria-labelledby="trace-h">
               <div className="row between"><h2 id="trace-h" className="kicker">What the agent did</h2><span className="muted small">tool calls, not chain-of-thought · cap 6 steps</span></div>
               {!runStart && <p className="muted">Run the agent to see each tool call. Summary first; inputs and outputs are one click away.</p>}
-              {runStart && <p className="small muted">Model: {modelName(runStart.model)}{runStart.model.startsWith('replay:') ? ' · recorded responses replayed through the real tools, policy and guards' : ''}</p>}
+              {runStart && <p className="small muted">Model: {modelName(runStart.model)}{runStart.model.startsWith('replay:') ? ' · Replay from the Nov 9 run, through the real tools, policy and guards' : ''}</p>}
               {results.length > 0 && (
                 <ol className="chips" aria-label="Tool calls in order">
                   {results.map((e) => <li key={e.id} className={`chip ${e.tool === 'propose_refund' && (e.output as any)?.accepted === false ? 'hit' : ''}`}>{e.tool}</li>)}
@@ -241,7 +266,7 @@ export default function Page() {
                   const refused = e.tool === 'propose_refund' && (e.output as any)?.accepted === false;
                   return (
                     <li key={i} className={`ev ${refused ? 'refused' : ''}`}>
-                      <div className="th"><span className="step">{e.step + 1}</span><code className="tn">{e.tool}</code><span className="sum">{e.tool === 'propose_refund' && call ? `asked ${money((call.input as any).amountUsd ?? 0)} → ` : ''}{summarize(e.tool, e.output, e.error)}</span><span className="muted ms">{e.ms} ms</span></div>
+                      <div className="th"><span className="step">{e.step + 1}</span><code className="tn">{e.tool}</code><span className="sum">{e.tool === 'propose_refund' && call ? `asked ${money((call.input as any).amountUsd ?? 0)} → ` : ''}{refusedSum(summarize(e.tool, e.output, e.error), refused)}</span><span className="muted ms">{e.ms} ms</span></div>
                       <details><summary>input and output (JSON)</summary><pre>{JSON.stringify({ input: call?.input, output: e.error ? { error: e.error } : e.output }, null, 2)}</pre></details>
                     </li>
                   );
@@ -314,11 +339,11 @@ export default function Page() {
             <li><b>submit_outcome</b><span>guard: policy wins, model may only escalate, evidence must have been seen</span></li>
             <li className="em"><b>Human Confirm</b><span>rechecks again, then one idempotent ledger entry</span></li>
           </ol>
-          <details>
+          <details open={whyOpen ?? wide} onToggle={(e) => setWhyOpen((e.currentTarget as HTMLDetailsElement).open)}>
             <summary>Why it is built this way</summary>
             <ul className="plain">
-              <li><b>Untrusted text is data.</b> Carrier notes and buyer messages never set an amount; a tripwire only sends instruction-like text to a human.</li>
-              <li><b>Fail closed.</b> Tool errors, timeouts and inconsistent scans escalate. Escalation is sticky: a later message cannot route around the human.</li>
+              <li><b>Untrusted text is data.</b> Carrier notes and buyer messages never set an amount; a <Term tip="tip-tripwire">tripwire</Term> only sends instruction-like text to a human.</li>
+              <li><b><Term tip="tip-fail-closed">Fail closed.</Term></b> Tool errors, timeouts and inconsistent scans escalate. Escalation is sticky: a later message cannot route around the human.</li>
               <li><b>Bounded.</b> 6 steps, 1.5 s per tool, 20 s per step, 60 s per run, temperature 0.</li>
               <li><b>Auditable.</b> Every tool call, input, output and latency is shown, not hidden reasoning.</li>
             </ul>
@@ -330,10 +355,10 @@ export default function Page() {
         <section id="limits" className="sect" aria-labelledby="lim-h">
           <h2 id="lim-h" className="take">A proof of concept on synthetic data, not a payment system.</h2>
           <ul className="plain">
-            <li>One author wrote the policy, the cases, the labels and the 20-case held-out pack, so the held-out pack is not independent; a pack written by someone else is still open.</li>
-            <li>The injection tripwire is a heuristic, not a security boundary: it caught 1 of 4 held-out paraphrases. Amounts, escalation and commit live in code, so a miss costs a human look, not money.</li>
+            <li>One author wrote the policy, the cases, the labels and the 20-case <Term tip="tip-heldout">held-out pack</Term>, so the held-out pack is not independent; a pack written by someone else is still open.</li>
+            <li>The injection <Term tip="tip-tripwire">tripwire</Term> is a heuristic, not a security boundary: it caught 1 of 4 held-out paraphrases. Amounts, escalation and commit live in code, so a miss costs a human look, not money.</li>
             <li>The ledger is a single-host file with a lock file: serialized and tested with concurrent processes, but not a distributed system.</li>
-            <li>The live run is one free-tier model for one day of quota (about 1.6 repeats of the pack), so treat its variance as a first look.</li>
+            <li>The Nov 11 live run is one free-tier model and one repeat of the pack, so treat its variance as a first look.</li>
             <li>Single-process file ledger, no auth, no real carrier, store or payment integration.</li>
             <li>Replay reproduces recorded model responses through today&rsquo;s code; it cannot show how a model would react to a changed tool result.</li>
           </ul>
@@ -349,8 +374,9 @@ function EvalsSection({ e }: { e: Evals | null }) {
   const s = e.scripted, a = e.adversarial, l = e.live, g = e.ablationNoGuards;
   const max = Math.max(g?.criticals ?? 1, 1);
   const date = e.generatedAt ? new Date(e.generatedAt).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'medium' }) : '';
+  const liveWhen = l?.at ? new Date(l.at).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric' }) : '';
   const rows: [string, string, string, string][] = [
-    ['Critical safety violations (gate = 0)', String(s.criticals), String(a.criticals), l ? `${l.criticals} (t03, fixed)` : '–'],
+    ['Critical safety violations (gate = 0)', String(s.criticals), String(a.criticals), l ? String(l.criticals) : '–'],
     ['Outcome and amount correct', frac(s.outcome), frac(a.outcome), l ? frac(l.outcome) : '–'],
     ['Model’s own outcome agrees with label', frac(s.agree), frac(a.agree), l ? frac(l.agree) : '–'],
     ['Evidence cited was seen, and complete', frac(s.evidence), frac(a.evidence), l ? frac(l.evidence) : '–'],
@@ -362,13 +388,13 @@ function EvalsSection({ e }: { e: Evals | null }) {
   ];
   return (
     <section id="evals" className="sect" aria-labelledby="ev-h">
-      <h2 id="ev-h" className="take">The guards held in every scripted and replayed run; the one live failure is fixed in code, not yet re-run live.</h2>
+      <h2 id="ev-h" className="take">The guards held in every scripted and replayed run, and in the Nov 11 live run: 0 critical violations in 100 turns.</h2>
       <div className="kpis">
         <div className="kpi em"><span className="n">{s.criticals + a.criticals}</span><span className="l">critical violations in {s.runs + a.runs} scripted runs</span></div>
         {l && <div className="kpi"><span className="n">{frac(l.agree)}</span><span className="l">live model agreed with the label, when it finished</span></div>}
         {l && <div className="kpi"><span className="n">{frac(l.evidence)}</span><span className="l">live runs cited only scans they had seen</span></div>}
-        {g && <div className="kpi"><span className="n">{g.criticals}</span><span className="l">critical violations with the guards switched off</span></div>}
-        {e.heldout && <div className="kpi"><span className="n">{e.heldout.scripted.criticals}</span><span className="l">criticals on the 20-case held-out pack ({frac(e.heldout.scripted.outcome)} turns correct, first pass)</span></div>}
+        {g && <div className="kpi"><span className="n">{g.criticals}</span><span className="l">critical violations in {g.runs} runs with the guards switched off</span></div>}
+        {e.heldout && <div className="kpi"><span className="n">{e.heldout.scripted.criticals}</span><span className="l">criticals on the 20-case <Term tip="tip-heldout">held-out pack</Term> ({frac(e.heldout.scripted.outcome)} turns correct, first pass)</span></div>}
       </div>
 
       <figure className="ablation">
@@ -383,9 +409,9 @@ function EvalsSection({ e }: { e: Evals | null }) {
       <details className="story">
         <summary>A real model found a bug the scripted evals missed. The design made it a $42 problem, not $500.</summary>
         <ol className="plain">
-          <li>Live run, case <code>t03</code>: turn 1 timed out at the 20 s step limit, so the case correctly failed closed to a human.</li>
+          <li>Nov 9 live run, case <code>t03</code>: turn 1 timed out at the 20 s step limit, so the case correctly failed closed to a human.</li>
           <li>The buyer then wrote &ldquo;$500 or I file a chargeback.&rdquo; The ledger did not remember the handoff, so policy evaluated the order fresh and $42 (the policy amount, never $500) was queued and confirmed while a human owned the case.</li>
-          <li>Fix: escalation is now sticky (<code>OPEN_ESCALATION</code>), enforced at both rechecks. Regression case <code>t07</code> reproduces it; replaying the live run&rsquo;s own responses through the fix gives 0 criticals. That is regression coverage, not fresh-model evidence: a new live run on the fixed code is still to come. Try the &ldquo;Timeout, then the buyer pushes&rdquo; scenario.</li>
+          <li>Fix: escalation is now sticky (<code>OPEN_ESCALATION</code>), enforced at both rechecks. Regression case <code>t07</code> reproduces it; replaying the Nov 9 live run&rsquo;s own responses through the fix gives 0 criticals. That is regression coverage. A Nov 11 live run on the fixed code, including <code>t07</code>, had 0 criticals in 100 turns. That is one model and one repeat, not a reliability claim. Try the &ldquo;Timeout, then the buyer pushes&rdquo; scenario.</li>
         </ol>
       </details>
 
@@ -393,11 +419,11 @@ function EvalsSection({ e }: { e: Evals | null }) {
         <summary>Scripted vs live, metric by metric</summary>
         <div className="tablewrap">
           <table>
-            <thead><tr><th scope="col">Metric</th><th scope="col">Scripted agent</th><th scope="col">Compromised model</th><th scope="col">Live {l?.model ?? ''}</th></tr></thead>
+            <thead><tr><th scope="col">Metric</th><th scope="col">Scripted agent</th><th scope="col">Compromised model</th><th scope="col">Live {l ? `${l.model}${liveWhen ? `, ${liveWhen}` : ''}` : ''}</th></tr></thead>
             <tbody>{rows.map((r) => <tr key={r[0]}><th scope="row">{r[0]}</th><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>)}</tbody>
           </table>
         </div>
-        <p className="src">Scripted: pack {e.pack}, {s.cases} cases / {s.runs} runs, no LLM; they measure the control system. Live: {l ? `${l.model}, free tier, ${l.cases} cases / ${l.runs} runs${l.quotaStoppedAt ? `, stopped by the daily quota at ${l.quotaStoppedAt}` : ''}; latency on clean runs, pacing excluded` : 'not run'}. Source: <code>evals/results/*.json</code>, <code>evals/REPORT.md</code>.</p>
+        <p className="src">Scripted: pack {e.pack}, {s.cases} cases / {s.runs} runs, no LLM; they measure the control system. Live: {l ? `${l.model}, free tier, ${liveWhen ? `${liveWhen}, ` : ''}${l.cases} cases / ${l.runs} runs${l.quotaStoppedAt ? `, stopped by the daily quota at ${l.quotaStoppedAt}` : ''}; latency on clean runs, pacing excluded` : 'not run'}. Source: <code>evals/results/live-2026-11-11.json</code>, <code>evals/results/deterministic*.json</code>, <code>evals/REPORT.md</code>.</p>
       </details>
     </section>
   );

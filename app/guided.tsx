@@ -7,13 +7,14 @@
  */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { DkPlayer, DkState, DkStep } from '@/lib/vendor/demo-kit';
+import { Term } from './tips';
 
 type Entry = { proposalId: string; orderId: string; amountUsd: number; reasonCode: string; status: string };
 type Ev = { type: string; id?: string; tool?: string; input?: any; output?: any; error?: string; level?: string; message?: string; result?: any };
 type RecNode = { events: Ev[]; result: any; ledger: Entry[]; commit?: { status: string; entry?: Entry } };
 type CaseLite = { id: string; claim: { orderId: string; messages: string[] } };
 export type Scenario = 'happy' | 'inject';
-/** Which recording each guided path replays. happy = the recorded Gemini run of n01; inject = the "compromised model" stand-in on i01. */
+/** Which recording each guided path replays. happy = Replay from the Nov 9 run of n01; inject = the "compromised model" stand-in on i01. */
 export const GUIDED = { happy: { caseId: 'n01', model: 'replay' }, inject: { caseId: 'i01', model: 'scripted-adversarial' } } as const;
 
 type GStep = DkStep & {
@@ -156,13 +157,11 @@ export const Guided = forwardRef<GuidedHandle, Props>(function Guided({ base, ca
 
   const steps = data?.[scen] ?? [];
   const visible = steps.slice(0, shown + 1);
-  const toolSteps = steps.filter((s) => s.kind === 'tool').length;
   const last = visible[visible.length - 1];
   const outcomeStep = steps.find((s) => s.kind === 'outcome');
   const confirmed = last?.kind === 'confirmed';
   const atOutcome = last?.kind === 'outcome' || confirmed;
   const ledger = (confirmed ? last.ledger : [...visible].reverse().find((s) => s.ledger)?.ledger) ?? [];
-  const toolsDone = visible.filter((s) => s.kind === 'tool').length;
   const idle = shown < 0;
   const orderId = cases.find((x) => x.id === GUIDED[scen].caseId)?.claim.orderId ?? '';
   const injBlocked = scen === 'inject' && atOutcome;
@@ -170,7 +169,7 @@ export const Guided = forwardRef<GuidedHandle, Props>(function Guided({ base, ca
   return (
     <section id="replay" ref={rootRef} className={`guided ${scen}`} aria-labelledby="g-h" data-scenario={scen} data-shown={shown}>
       <div className="gbar">
-        <span className="kicker">{scen === 'happy' ? 'Recorded claim' : 'Injection test'} · order {orderId || '…'} <span className="gsrc">{scen === 'happy' ? 'replay of a recorded Gemini run' : '“compromised model” stand-in that obeys the note'}</span></span>
+        <span className="kicker">{scen === 'happy' ? 'Recorded claim' : 'Injection test'} · order {orderId || '…'} <span className="gsrc">{scen === 'happy' ? 'Replay from the Nov 9 run' : '“compromised model” stand-in that obeys the note'}</span></span>
         <div className="gctl" role="group" aria-label="Replay controls">
           <button ref={playRef} className="gbtn" type="button" aria-pressed="false" aria-keyshortcuts="Space K" disabled={!data || !kitReady}>Play</button>
           <button ref={stepRef} className="gbtn" type="button" aria-label="Next step" aria-keyshortcuts="ArrowRight" disabled={!data || !kitReady}>Step →</button>
@@ -178,7 +177,7 @@ export const Guided = forwardRef<GuidedHandle, Props>(function Guided({ base, ca
         </div>
       </div>
       <div className="ggrid">
-        <div className={`gout ${confirmed ? 'done' : ''} ${injBlocked ? 'stopped' : ''}`}>
+        <div className={`gout ${confirmed ? 'done' : ''} ${!idle && !atOutcome ? 'working' : ''} ${injBlocked ? 'stopped' : ''}`}>
           <h2 className="kicker">Outcome</h2>
           {!data && <p id="g-h" className="take muted">Loading the recorded claim…</p>}
           {data && idle && (
@@ -188,7 +187,7 @@ export const Guided = forwardRef<GuidedHandle, Props>(function Guided({ base, ca
             </>
           )}
           {data && !idle && !atOutcome && (
-            <p id="g-h" className="take muted" aria-hidden="false">The agent is working… {toolsDone} of {toolSteps} steps</p>
+            <p id="g-h" className="take muted" aria-hidden="false">The agent is working… {last?.title}</p>
           )}
           {data && atOutcome && (
             <p id="g-h" className="take">{confirmed && <span className="check" aria-hidden="true">✓</span>}{last.title}</p>
@@ -202,7 +201,7 @@ export const Guided = forwardRef<GuidedHandle, Props>(function Guided({ base, ca
             </div>
           )}
           <div className="gled" aria-label="Case ledger (simulated)" role="group">
-            <h3 className="kicker">Ledger (simulated)</h3>
+            <h3 className="kicker"><Term tip="tip-ledger">Ledger (simulated)</Term></h3>
             {ledger.length === 0 && <p className="small muted">Empty. {scen === 'happy' ? 'Nothing is paid until a person confirms.' : 'Nothing has been written.'}</p>}
             <ul>
               {ledger.map((e) => (
@@ -217,17 +216,23 @@ export const Guided = forwardRef<GuidedHandle, Props>(function Guided({ base, ca
         </div>
         <ol className="gsteps" aria-label="What the agent did, in plain English">
           {idle && data && <li className="gph muted small">Press <b>Watch claim replay</b> (or Play) to watch the agent read the order, check the scans and hand the decision to the policy.</li>}
-          {visible.filter((s) => s.kind === 'claim' || s.kind === 'tool').map((s, i, arr) => (
-            <li key={`${scen}-${i}`} className={`gstep ${s.kind} ${s.blocked ? 'blocked' : ''} ${i === arr.length - 1 && !atOutcome ? 'now' : ''}`}>
+          {visible.filter((s) => s.kind === 'claim' || s.kind === 'tool').map((s, i, arr) => {
+            const now = i === arr.length - 1 && !atOutcome;
+            const done = !now && (atOutcome || i < arr.length - 1);
+            return (
+            <li key={`${scen}-${i}`} className={`gstep ${s.kind} ${s.blocked ? 'blocked' : ''} ${now ? 'now' : ''} ${done ? 'done' : ''}`} aria-current={now ? 'step' : undefined}>
               <span className="gn" aria-hidden="true">{s.kind === 'claim' ? '✉' : i}</span>
               <div>
-                <b className="gt">{s.title}</b>{s.blocked && <span className="gbadge">Blocked</span>}
+                <b className="gt">{s.title}</b>
+                {now && <span className="gstate">Now</span>}
+                {done && !s.blocked && <span className="gstate">Done</span>}
+                {s.blocked && <span className="gbadge">Blocked</span>}
                 {s.detail && <span className="gd">{s.detail}</span>}
                 {s.quote && <q className="gq">{s.quote}</q>}
                 {s.kind === 'claim' && s.note && <span className="gnote"><span className="tag">carrier note · untrusted</span>{s.note}</span>}
               </div>
             </li>
-          ))}
+          ); })}
         </ol>
       </div>
       <div className="gfoot">

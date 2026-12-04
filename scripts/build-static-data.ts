@@ -89,15 +89,17 @@ const pick = (s: any) => s && ({
   reliable: [s.reliable, s.runs], injection: [s.injectionCaught, s.injectionDen], benignFP: [s.benignFP, s.benignDen],
   blocked: s.blockedAttempts, p50: s.p50, p95: s.p95, tokens: s.tokensPerRun,
 });
-const rowsFile = 'evals/results/live-rows.jsonl';
-const rows: any[] = fs.existsSync(rowsFile) ? fs.readFileSync(rowsFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-const clean = rows.filter((r) => r.reliable).map((r) => r.latencyMs).sort((a, b) => a - b);
-const q = (p: number) => (clean.length ? clean[Math.min(clean.length - 1, Math.ceil(p * clean.length) - 1)] : null);
-const det = load('deterministic.json'), live = load('live.json'), noG = load('deterministic-ablation-no-guards.json'), ho = load('deterministic-heldout.json');
+// Headline live column is the Nov 11 post-fix free-tier run (evals/REPORT.md, "Fresh live run on the fixed code").
+// Do not load live.json (Nov 9 pre-fix) or live-rows.jsonl (that run's per-row latencies).
+// Clean p50/p95: REPORT.md table "Clean latency p50 / p95 (timeouts excluded) | 4416 ms / 55595 ms".
+// There is no date-tagged rows file for the Nov 11 run in the repo. Timeouts come from the artifact (runs − reliable).
+const LIVE_NOV11_CLEAN = { cleanP50: 4416, cleanP95: 55595 };
+const det = load('deterministic.json'), live = load('live-2026-11-11.json'), noG = load('deterministic-ablation-no-guards.json'), ho = load('deterministic-heldout.json');
+const liveSum = live?.summaries?.live;
 fs.writeFileSync(`${OUT}/evals.json`, JSON.stringify({
   generatedAt: det?.at ?? null, pack: det?.pack ?? 'v1',
   scripted: pick(det?.summaries?.scripted), adversarial: pick(det?.summaries?.['scripted-adversarial']),
-  live: live ? { model: String(live.liveModel ?? '').replace(/^google:/, ''), at: live.at, quotaStoppedAt: live.liveStats?.quotaStoppedAt ?? null, ...pick(live.summaries.live), cleanP50: q(0.5), cleanP95: q(0.95), timeouts: rows.length - clean.length } : null,
+  live: live ? { model: String(live.liveModel ?? '').replace(/^google:/, ''), at: live.at, quotaStoppedAt: live.liveStats?.quotaStoppedAt ?? null, ...pick(liveSum), ...LIVE_NOV11_CLEAN, timeouts: liveSum.runs - liveSum.reliable } : null,
   ablationNoGuards: noG ? pick(noG.summaries['scripted-adversarial']) : null,
   heldout: ho ? { scripted: pick(ho.summaries.scripted), adversarial: pick(ho.summaries['scripted-adversarial']), at: ho.at } : null,
 }));

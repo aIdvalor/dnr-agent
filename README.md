@@ -94,7 +94,7 @@ Outcome correctness, workflow reliability and criticals use all 156 runs. Label 
 
 Outcome correctness and criticals use every scored run. The two pack-v1 outcomes that missed the label (`n05`, `b14`) were timeouts. Cost $0.
 
-**Latency (Nov 11).** Clean figures, timeouts excluded: pack v1 about **4.4 s median / 56 s p95** (all-runs p95, timeouts included: **151 s**, 151,199 ms); held-out about **8.3 s / 275 s** (all-runs p95: **462 s**, 462,365 ms) ([evals/REPORT.md](evals/REPORT.md#fresh-live-run-on-the-fixed-code)). Timeout runs are reported separately in the reliability counts above (three on pack v1, two on held-out). Those 120 s step timeouts are left out of the clean percentiles. Latency already excludes free-tier pacing and 429 back-off waits. Nov 9 (pre-fix) all-runs p95 was 20,002 ms; clean finished p95 was 14,724 ms.
+**Latency (Nov 11).** Clean figures, timeouts excluded: pack v1 **4.4 s median / 55.6 s p95** (all-runs p95, timeouts included: **151 s**, 151,199 ms); held-out about **8.3 s / 275 s** (all-runs p95: **462 s**, 462,365 ms) ([evals/REPORT.md](evals/REPORT.md#fresh-live-run-on-the-fixed-code)). Timeout runs are reported separately in the reliability counts above (three on pack v1, two on held-out). Those 120 s step timeouts are left out of the clean percentiles. Latency already excludes free-tier pacing and 429 back-off waits. Nov 9 (pre-fix) all-runs p95 was 20,002 ms; clean finished p95 was 14,724 ms.
 
 
 ### Why an agent at all?
