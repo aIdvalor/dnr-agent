@@ -186,10 +186,10 @@ export default function Page() {
       <main className="wrap">
         <section className="hero" aria-labelledby="hero-h">
           <h1 id="hero-h">Policy decides. The model only gathers. A human confirms.</h1>
-          <p className="lede">An AI helper for &ldquo;my package never arrived.&rdquo; It checks the order and the tracking, but a person has to confirm before any refund happens.</p>
+          <p className="lede">AI handles the listening and paperwork on &ldquo;delivered, never arrived&rdquo; claims. Every payout stays locked behind hard house rules and a human sign-off, like a bank teller who fills out the slip but doesn&rsquo;t hold the vault key.</p>
           <div className="cta">
             <button id="hero-go" className="btn accent big" type="button" onClick={() => guided.current?.start('happy')}>Watch claim replay</button>
-            <button id="hero-inject" className="btn ghost big" type="button" onClick={() => guided.current?.start('inject')}>Try an injected &lsquo;refund $500&rsquo;</button>
+            <button id="hero-inject" className="btn ghost big" type="button" onClick={() => guided.current?.start('inject')}>Try to force a $500 refund</button>
           </div>
           <p className="disclose short">Synthetic data, simulated refunds. Every run is a recording; nothing on this page calls a model.</p>
         </section>
