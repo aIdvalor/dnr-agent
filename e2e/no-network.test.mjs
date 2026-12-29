@@ -12,15 +12,17 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const external = [], errors = [], csp = [], bad = [];
 let checks = 0; const ok = (c, m) => { assert.ok(c, m); checks++; };
 const local = (u) => u.startsWith(origin + '/') || u.startsWith('data:') || u.startsWith('blob:');
+const counter = (u) => u.startsWith('https://us.i.posthog.com/i/v0/e/');
 
 async function session(opts, name, fn) {
   const ctx = await browser.newContext(opts);
   await ctx.route('**/*', (route) => {
     const u = route.request().url();
     if (local(u)) return route.continue();
+    if (counter(u)) return route.fulfill({ status: 200, body: 'ok' });
     external.push(`${name}: ${route.request().method()} ${u}`); return route.abort('blockedbyclient');
   });
-  ctx.on('request', (r) => { if (!local(r.url())) external.push(`${name} (event): ${r.url()}`); });
+  ctx.on('request', (r) => { if (!local(r.url()) && !counter(r.url())) external.push(`${name} (event): ${r.url()}`); });
   ctx.on('websocket', (ws) => external.push(`${name} websocket: ${ws.url()}`));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
@@ -124,7 +126,7 @@ await session({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' 
 });
 await session({ viewport: { width: 800, height: 600 } }, 'csp', async (page) => {
   const c = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
-  ok(/connect-src 'self'/.test(c || ''), "CSP meta has connect-src 'self'");
+  ok(/connect-src 'self' https:\/\/us\.i\.posthog\.com;/.test(c || ''), "CSP meta allows only this origin and the PostHog counter");
   const blocked = await page.evaluate(() => fetch('https://example.com/').then(() => 'fetched', () => 'blocked'));
   ok(blocked === 'blocked', 'CSP blocks a cross-origin fetch');
   await page.waitForTimeout(500);

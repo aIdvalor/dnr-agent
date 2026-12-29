@@ -25,14 +25,14 @@ async function axe(p, label) {
 for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['mobile', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
   const ctx = await b.newContext({ deviceScaleFactor: 2, ...opts });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
-  await ctx.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith(origin + '/') || /^(data|blob):/.test(u)) return r.continue(); external.push(`${name}: ${u}`); return r.abort(); });
+  await ctx.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith(origin + '/') || /^(data|blob):/.test(u)) return r.continue(); if (u.startsWith('https://us.i.posthog.com/i/v0/e/')) return r.fulfill({ status: 200, body: 'ok' }); external.push(`${name}: ${u}`); return r.abort(); });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   p.on('response', (r) => { if (r.status() === 404 && !r.url().endsWith('favicon.ico')) notFound.push(r.url()); });
   p.on('console', (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) csp.push(`${name}: ${m.text()}`); });
   await p.goto(url + 'try/', { waitUntil: 'networkidle' });
   ok((await p.locator('h1').count()) === 1, 'one h1');
-  ok(/connect-src 'self'/.test(await p.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content')), 'CSP self-only');
+  ok(/connect-src 'self' https:\/\/us\.i\.posthog\.com;/.test(await p.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content')), 'CSP allows only this origin and the PostHog counter');
   await axe(p, `${name} form`);
   await p.screenshot({ path: `${OUT}/try-${name}-form.png`, fullPage: name === 'desktop' });
   // keyboard: submit default facts with Enter from the total field
@@ -94,7 +94,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 }
 // prefers-reduced-motion: end state instantly, no Skip control, axe still clean
 for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['mobile', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
   const ctx = await b.newContext({ deviceScaleFactor: 2, reducedMotion: 'reduce', ...opts });
-  await ctx.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith(origin + '/') || /^(data|blob):/.test(u)) return r.continue(); external.push(`reduced-${name}: ${u}`); return r.abort(); });
+  await ctx.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith(origin + '/') || /^(data|blob):/.test(u)) return r.continue(); if (u.startsWith('https://us.i.posthog.com/i/v0/e/')) return r.fulfill({ status: 200, body: 'ok' }); external.push(`reduced-${name}: ${u}`); return r.abort(); });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(`reduced-${name}: ${e.message}`));
   await p.goto(url + 'try/', { waitUntil: 'networkidle' });
